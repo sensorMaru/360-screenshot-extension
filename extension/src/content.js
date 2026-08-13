@@ -104,6 +104,148 @@
     document.getElementById("__screenshot_360_status")?.remove();
   }
 
+  const GEOMETRY = window.ScreenshotGeometry;
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function timestamp() {
+    const date = new Date();
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+  }
+
+  function targetRectInViewport(target) {
+    const rect = target.getBoundingClientRect();
+    return {
+      left: Math.max(0, rect.left),
+      top: Math.max(0, rect.top),
+      width: Math.min(window.innerWidth, rect.right) - Math.max(0, rect.left),
+      height: Math.min(window.innerHeight, rect.bottom) - Math.max(0, rect.top)
+    };
+  }
+
+  function dataUrlToImage(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("Captured image could not be decoded"));
+      image.src = dataUrl;
+    });
+  }
+
+  async function captureVisible() {
+    const response = await chrome.runtime.sendMessage({ type: "captureVisible" });
+    if (response?.error) throw new Error(response.error);
+    if (!response?.dataUrl) throw new Error("Visible-tab capture returned no data");
+    return response.dataUrl;
+  }
+
+  async function downloadDataUrl(dataUrl) {
+    const response = await chrome.runtime.sendMessage({
+      type: "download",
+      dataUrl,
+      filename: `360-screenshot-${timestamp()}.png`
+    });
+    if (response?.error) throw new Error(response.error);
+  }
+
+  async function captureTarget(target) {
+    const original = {
+      left: target.scrollLeft,
+      top: target.scrollTop,
+      scrollBehavior: target.style.scrollBehavior
+    };
+
+    const devicePixelRatio = window.devicePixelRatio || 1;
+    const budget = PLAN.validateCaptureBudget({
+      scrollWidth: target.scrollWidth,
+      scrollHeight: target.scrollHeight,
+      devicePixelRatio,
+      maxDimension: CONSTANTS.MAX_CANVAS_DIMENSION,
+      maxArea: CONSTANTS.MAX_CANVAS_AREA
+    });
+
+    const grid = PLAN.buildCaptureGrid({
+      scrollWidth: target.scrollWidth,
+      scrollHeight: target.scrollHeight,
+      clientWidth: target.clientWidth,
+      clientHeight: target.clientHeight,
+      overlapX: CONSTANTS.OVERLAP_X,
+      overlapY: CONSTANTS.OVERLAP_Y,
+      maxTiles: CONSTANTS.MAX_TILES
+    });
+
+    const canvas = document.createElement("canvas");
+    canvas.width = budget.width;
+    canvas.height = budget.height;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const captured = new Set();
+
+    try {
+      target.style.scrollBehavior = "auto";
+
+      for (let index = 0; index < grid.tiles.length; index += 1) {
+        const tile = grid.tiles[index];
+        showStatus(`Capturing ${index + 1}/${grid.tiles.length}`);
+
+        target.scrollLeft = tile.x;
+        target.scrollTop = tile.y;
+        await sleep(CONSTANTS.CAPTURE_DELAY_MS);
+
+        const actualScrollLeft = Math.round(target.scrollLeft);
+        const actualScrollTop = Math.round(target.scrollTop);
+        const key = `${actualScrollLeft}:${actualScrollTop}`;
+        if (captured.has(key)) continue;
+        captured.add(key);
+
+        hideStatus();
+        await sleep(80);
+        const image = await dataUrlToImage(await captureVisible());
+        const targetRect = targetRectInViewport(target);
+        const draw = GEOMETRY.computeTileDraw({
+          targetRect,
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          actualScrollLeft,
+          actualScrollTop,
+          devicePixelRatio
+        });
+
+        if (draw.source.width <= 0 || draw.source.height <= 0) {
+          throw new Error("Selected area is outside the visible browser viewport");
+        }
+
+        ctx.drawImage(
+          image,
+          draw.source.left,
+          draw.source.top,
+          draw.source.width,
+          draw.source.height,
+          draw.destination.left,
+          draw.destination.top,
+          draw.destination.width,
+          draw.destination.height
+        );
+
+        await sleep(520);
+      }
+
+      showStatus("Saving PNG");
+      await downloadDataUrl(canvas.toDataURL("image/png"));
+      showStatus("Saved to Downloads");
+      await sleep(1400);
+    } finally {
+      target.scrollLeft = original.left;
+      target.scrollTop = original.top;
+      target.style.scrollBehavior = original.scrollBehavior;
+      hideStatus();
+    }
+  }
+
   function startPickMode() {
     STATE.picking = true;
     showStatus("Click a scrollable area");
@@ -142,8 +284,12 @@
         sendResponse({ error: "Pick a scrollable area first" });
         return false;
       }
-      showStatus("Capture logic is ready for wiring");
-      setTimeout(hideStatus, 1200);
+
+      captureTarget(target).catch((error) => {
+        showStatus(`Capture error: ${error.message}`);
+        setTimeout(hideStatus, 3000);
+      });
+
       sendResponse({ ok: true });
       return false;
     }
