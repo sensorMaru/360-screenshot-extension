@@ -34,6 +34,13 @@
     );
   }
 
+  function isRectFullyInsideViewport(input, viewport) {
+    return input.left >= 0 &&
+      input.top >= 0 &&
+      input.left + input.width <= viewport.width &&
+      input.top + input.height <= viewport.height;
+  }
+
   function computeTileDraw(input) {
     const cssSource = clampRectToViewport(input.targetRect, input.viewport);
     const source = scaleRect(cssSource, input.devicePixelRatio);
@@ -52,6 +59,7 @@
 
   const api = {
     clampRectToViewport,
+    isRectFullyInsideViewport,
     scaleRect,
     computeTileDraw
   };

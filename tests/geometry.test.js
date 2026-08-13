@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 
 const {
   clampRectToViewport,
+  isRectFullyInsideViewport,
   scaleRect,
   computeTileDraw
 } = require("../extension/src/shared/geometry.js");
@@ -21,6 +22,33 @@ test("scaleRect converts css pixels to device pixels", () => {
   assert.deepEqual(
     scaleRect({ left: 10.2, top: 20.7, width: 100.2, height: 80.2 }, 2),
     { left: 20, top: 41, width: 200, height: 160 }
+  );
+});
+
+test("isRectFullyInsideViewport accepts fully visible content viewport", () => {
+  assert.equal(
+    isRectFullyInsideViewport(
+      { left: 10, top: 20, width: 300, height: 200 },
+      { width: 800, height: 600 }
+    ),
+    true
+  );
+});
+
+test("isRectFullyInsideViewport rejects content viewport clipped above or left", () => {
+  assert.equal(
+    isRectFullyInsideViewport(
+      { left: -1, top: 20, width: 300, height: 200 },
+      { width: 800, height: 600 }
+    ),
+    false
+  );
+  assert.equal(
+    isRectFullyInsideViewport(
+      { left: 10, top: -1, width: 300, height: 200 },
+      { width: 800, height: 600 }
+    ),
+    false
   );
 });
 

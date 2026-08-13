@@ -24,7 +24,7 @@ async function sendToContent(type) {
     if (type === "capture") window.close();
     state.textContent = type === "pick" ? "Click a scroll area" : "Started";
   } catch (error) {
-    state.textContent = "Reload page";
+    state.textContent = error.message || "Reload page";
   } finally {
     captureButton.disabled = false;
     pickButton.disabled = false;

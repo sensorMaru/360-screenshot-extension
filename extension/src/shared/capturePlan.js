@@ -25,7 +25,8 @@
     if (viewport <= 0 || total <= viewport) return [0];
 
     const maxScroll = total - viewport;
-    const step = Math.max(80, viewport - safeOverlap);
+    const clampedOverlap = Math.min(safeOverlap, Math.max(0, viewport - 1));
+    const step = Math.max(1, viewport - clampedOverlap);
     const positions = [0];
     let next = step;
 

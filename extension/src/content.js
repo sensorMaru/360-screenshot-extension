@@ -6,7 +6,10 @@
 
   const STATE = {
     lastPointer: null,
+    pickedElement: null,
     pickedPath: null,
+    hasExplicitSelection: false,
+    capturing: false,
     picking: false
   };
 
@@ -62,10 +65,17 @@
   }
 
   function findTarget() {
-    const picked = resolvePath(STATE.pickedPath);
-    if (isScrollable(picked)) return picked;
+    if (STATE.pickedElement?.isConnected && isScrollable(STATE.pickedElement)) {
+      return STATE.pickedElement;
+    }
 
-    if (STATE.lastPointer) {
+    const picked = resolvePath(STATE.pickedPath);
+    if (isScrollable(picked)) {
+      STATE.pickedElement = picked;
+      return picked;
+    }
+
+    if (STATE.hasExplicitSelection && STATE.lastPointer) {
       const underPointer = document.elementsFromPoint(STATE.lastPointer.x, STATE.lastPointer.y);
       for (const element of underPointer) {
         const scrollable = findScrollableAncestor(element);
@@ -116,14 +126,25 @@
     return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
   }
 
-  function targetRectInViewport(target) {
+  function targetContentRect(target) {
     const rect = target.getBoundingClientRect();
     return {
-      left: Math.max(0, rect.left),
-      top: Math.max(0, rect.top),
-      width: Math.min(window.innerWidth, rect.right) - Math.max(0, rect.left),
-      height: Math.min(window.innerHeight, rect.bottom) - Math.max(0, rect.top)
+      left: rect.left + target.clientLeft,
+      top: rect.top + target.clientTop,
+      width: target.clientWidth,
+      height: target.clientHeight
     };
+  }
+
+  function assertTargetContentViewportVisible(target) {
+    const targetRect = targetContentRect(target);
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+
+    if (!GEOMETRY.isRectFullyInsideViewport(targetRect, viewport)) {
+      throw new Error("Selected scrollable area must be fully visible in the browser viewport before capture");
+    }
+
+    return targetRect;
   }
 
   function dataUrlToImage(dataUrl) {
@@ -152,6 +173,8 @@
   }
 
   async function captureTarget(target) {
+    assertTargetContentViewportVisible(target);
+
     const original = {
       left: target.scrollLeft,
       top: target.scrollTop,
@@ -206,7 +229,7 @@
         hideStatus();
         await sleep(80);
         const image = await dataUrlToImage(await captureVisible());
-        const targetRect = targetRectInViewport(target);
+        const targetRect = targetContentRect(target);
         const draw = GEOMETRY.computeTileDraw({
           targetRect,
           viewport: { width: window.innerWidth, height: window.innerHeight },
@@ -266,6 +289,8 @@
       return;
     }
     STATE.pickedPath = cssPath(scrollable);
+    STATE.pickedElement = scrollable;
+    STATE.hasExplicitSelection = true;
     STATE.picking = false;
     showStatus("Area selected");
     setTimeout(hideStatus, 900);
@@ -279,16 +304,28 @@
     }
 
     if (message.type === "capture") {
+      if (STATE.capturing) {
+        showStatus("Capture already in progress");
+        setTimeout(hideStatus, 1600);
+        sendResponse({ error: "Capture already in progress" });
+        return false;
+      }
+
       const target = findTarget();
       if (!target) {
         sendResponse({ error: "Pick a scrollable area first" });
         return false;
       }
 
-      captureTarget(target).catch((error) => {
-        showStatus(`Capture error: ${error.message}`);
-        setTimeout(hideStatus, 3000);
-      });
+      STATE.capturing = true;
+      captureTarget(target)
+        .catch((error) => {
+          showStatus(`Capture error: ${error.message}`);
+          setTimeout(hideStatus, 3000);
+        })
+        .finally(() => {
+          STATE.capturing = false;
+        });
 
       sendResponse({ ok: true });
       return false;

@@ -15,6 +15,22 @@ test("buildAxisPositions returns a single zero for non-scrollable axis", () => {
   assert.deepEqual(buildAxisPositions(300, 400, 64), [0]);
 });
 
+test("buildAxisPositions never leaves gaps for viewports smaller than minimum step", () => {
+  const positions = buildAxisPositions(120, 40, 8);
+
+  assert.deepEqual(positions, [0, 32, 64, 80]);
+  for (let index = 1; index < positions.length; index += 1) {
+    assert.ok(
+      positions[index] - positions[index - 1] <= 40,
+      `gap between ${positions[index - 1]} and ${positions[index]} exceeds viewport`
+    );
+  }
+});
+
+test("buildAxisPositions clamps excessive overlap while keeping positive progress", () => {
+  assert.deepEqual(buildAxisPositions(12, 5, 64), [0, 1, 2, 3, 4, 5, 6, 7]);
+});
+
 test("buildCaptureGrid uses snake traversal and real end positions", () => {
   const grid = buildCaptureGrid({
     scrollWidth: 1000,
