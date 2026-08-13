@@ -16,6 +16,7 @@
       "matches": ["<all_urls>"],
       "js": [
         "src/shared/capturePlan.js",
+        "src/shared/geometry.js",
         "src/content.js"
       ],
       "run_at": "document_idle"

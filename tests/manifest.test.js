@@ -13,6 +13,7 @@ test("manifest is Manifest V3 and wires the extension entry points", () => {
   assert.deepEqual(manifest.permissions.sort(), ["activeTab", "downloads", "scripting"].sort());
   assert.deepEqual(manifest.content_scripts[0].js, [
     "src/shared/capturePlan.js",
+    "src/shared/geometry.js",
     "src/content.js"
   ]);
 });
