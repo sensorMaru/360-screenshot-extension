@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "360 Screenshot",
+  "version": "0.1.0",
+  "description": "Capture two-axis scrolling screenshots from selected DOM containers.",
+  "permissions": ["activeTab", "downloads", "scripting"],
+  "action": {
+    "default_title": "360 Screenshot",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
