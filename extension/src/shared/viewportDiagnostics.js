@@ -33,6 +33,85 @@
     };
   }
 
+  function screenSnapshot(input = {}) {
+    const viewport = input.viewport || {};
+    const screen = input.screen || {};
+    const visualViewport = input.visualViewport || {};
+    const windowBox = input.window || {};
+    const documentBox = input.document || {};
+    const orientation = screen.orientation || {};
+
+    return {
+      capturedAt: input.capturedAt || new Date().toISOString(),
+      devicePixelRatio: numberOrNull(input.devicePixelRatio),
+      visualViewport: {
+        width: numberOrNull(visualViewport.width),
+        height: numberOrNull(visualViewport.height),
+        scale: numberOrNull(visualViewport.scale),
+        offsetLeft: numberOrNull(visualViewport.offsetLeft),
+        offsetTop: numberOrNull(visualViewport.offsetTop)
+      },
+      viewport: {
+        innerWidth: numberOrNull(viewport.innerWidth),
+        innerHeight: numberOrNull(viewport.innerHeight),
+        outerWidth: numberOrNull(viewport.outerWidth),
+        outerHeight: numberOrNull(viewport.outerHeight)
+      },
+      screen: {
+        width: numberOrNull(screen.width),
+        height: numberOrNull(screen.height),
+        availWidth: numberOrNull(screen.availWidth),
+        availHeight: numberOrNull(screen.availHeight),
+        colorDepth: numberOrNull(screen.colorDepth),
+        pixelDepth: numberOrNull(screen.pixelDepth),
+        orientationType: orientation.type || null,
+        orientationAngle: numberOrNull(orientation.angle)
+      },
+      window: {
+        screenX: numberOrNull(windowBox.screenX),
+        screenY: numberOrNull(windowBox.screenY)
+      },
+      document: {
+        clientWidth: numberOrNull(documentBox.clientWidth),
+        clientHeight: numberOrNull(documentBox.clientHeight)
+      }
+    };
+  }
+
+  function changedNumber(label, before, after, tolerance, changes) {
+    const a = numberOrNull(before);
+    const b = numberOrNull(after);
+    if (a === null || b === null) return;
+    if (Math.abs(a - b) > tolerance) {
+      changes.push({ field: label, before: a, after: b });
+    }
+  }
+
+  function changedValue(label, before, after, changes) {
+    if (before === null || typeof before === "undefined" || after === null || typeof after === "undefined") return;
+    if (before !== after) {
+      changes.push({ field: label, before, after });
+    }
+  }
+
+  function screenSnapshotChanges(before, after) {
+    const changes = [];
+    if (!before || !after) return changes;
+
+    changedNumber("devicePixelRatio", before.devicePixelRatio, after.devicePixelRatio, 0.01, changes);
+    changedNumber("visualViewport.scale", before.visualViewport?.scale, after.visualViewport?.scale, 0.01, changes);
+    changedNumber("visualViewport.width", before.visualViewport?.width, after.visualViewport?.width, 1, changes);
+    changedNumber("visualViewport.height", before.visualViewport?.height, after.visualViewport?.height, 1, changes);
+    changedNumber("viewport.innerWidth", before.viewport?.innerWidth, after.viewport?.innerWidth, 1, changes);
+    changedNumber("viewport.innerHeight", before.viewport?.innerHeight, after.viewport?.innerHeight, 1, changes);
+    changedNumber("screen.width", before.screen?.width, after.screen?.width, 1, changes);
+    changedNumber("screen.height", before.screen?.height, after.screen?.height, 1, changes);
+    changedNumber("screen.availWidth", before.screen?.availWidth, after.screen?.availWidth, 1, changes);
+    changedNumber("screen.availHeight", before.screen?.availHeight, after.screen?.availHeight, 1, changes);
+    changedValue("screen.orientationType", before.screen?.orientationType, after.screen?.orientationType, changes);
+    return changes;
+  }
+
   function buildViewportDiagnostics(input) {
     const plan = input.plan || {};
     const viewport = input.viewport || {};
@@ -48,6 +127,11 @@
         width: numberOrNull(viewport.width),
         height: numberOrNull(viewport.height),
         devicePixelRatio: numberOrNull(viewport.devicePixelRatio)
+      },
+      environment: {
+        initialScreen: input.initialScreen || null,
+        currentScreen: input.currentScreen || null,
+        screenChanges: screenSnapshotChanges(input.initialScreen, input.currentScreen)
       },
       grid: {
         columns: numberOrNull(plan.columns),
@@ -87,7 +171,7 @@
     };
   }
 
-  const api = { buildViewportDiagnostics };
+  const api = { buildViewportDiagnostics, screenSnapshot, screenSnapshotChanges };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;

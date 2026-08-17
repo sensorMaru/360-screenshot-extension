@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const CONTENT_VERSION = "2026-08-17-high-dpi-freeform-placement";
+  const CONTENT_VERSION = "2026-08-17-screen-preflight";
   if (window.__screenshot360ContentLoaded === CONTENT_VERSION) return;
   window.__screenshot360ContentLoaded = CONTENT_VERSION;
 
@@ -1236,14 +1236,61 @@
   }
 
   function assertViewportZoomUnchanged(session) {
-    const currentDevicePixelRatio = window.devicePixelRatio || 1;
-    const currentVisualScale = window.visualViewport?.scale || 1;
-    if (
-      Math.abs(currentDevicePixelRatio - session.devicePixelRatio) > 0.01 ||
-      Math.abs(currentVisualScale - session.visualViewportScale) > 0.01
-    ) {
-      throw new Error("Browser zoom changed during manual capture. Reset zoom and restart this capture.");
+    const currentScreen = captureScreenSnapshot();
+    session.currentScreen = currentScreen;
+    const changes = DIAGNOSTICS.screenSnapshotChanges(session.initialScreen, currentScreen);
+    if (changes.length > 0) {
+      const fields = changes.slice(0, 3).map((change) => change.field).join(", ");
+      throw new Error(`Screen parameters changed during manual capture (${fields}). Reset zoom or keep the window on the same screen, then restart this capture.`);
     }
+  }
+
+  function captureScreenSnapshot() {
+    return DIAGNOSTICS.screenSnapshot({
+      devicePixelRatio: window.devicePixelRatio || 1,
+      visualViewport: {
+        width: window.visualViewport?.width || window.innerWidth,
+        height: window.visualViewport?.height || window.innerHeight,
+        scale: window.visualViewport?.scale || 1,
+        offsetLeft: window.visualViewport?.offsetLeft || 0,
+        offsetTop: window.visualViewport?.offsetTop || 0
+      },
+      viewport: {
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        outerWidth: window.outerWidth,
+        outerHeight: window.outerHeight
+      },
+      screen: {
+        width: window.screen?.width,
+        height: window.screen?.height,
+        availWidth: window.screen?.availWidth,
+        availHeight: window.screen?.availHeight,
+        colorDepth: window.screen?.colorDepth,
+        pixelDepth: window.screen?.pixelDepth,
+        orientation: {
+          type: window.screen?.orientation?.type,
+          angle: window.screen?.orientation?.angle
+        }
+      },
+      window: {
+        screenX: window.screenX,
+        screenY: window.screenY
+      },
+      document: {
+        clientWidth: document.documentElement?.clientWidth,
+        clientHeight: document.documentElement?.clientHeight
+      }
+    });
+  }
+
+  function screenSnapshotStatusText(snapshot) {
+    const dpr = snapshot.devicePixelRatio || 1;
+    const screenWidth = snapshot.screen?.width || "?";
+    const screenHeight = snapshot.screen?.height || "?";
+    const viewportWidth = snapshot.viewport?.innerWidth || "?";
+    const viewportHeight = snapshot.viewport?.innerHeight || "?";
+    return `Screen checked: DPR ${dpr}, screen ${screenWidth}x${screenHeight}, viewport ${viewportWidth}x${viewportHeight}`;
   }
 
   function cancelViewportCapture() {
@@ -1267,7 +1314,8 @@
       throw new Error("Capture already in progress");
     }
 
-    const devicePixelRatio = window.devicePixelRatio || 1;
+    const initialScreen = captureScreenSnapshot();
+    const devicePixelRatio = initialScreen.devicePixelRatio || 1;
     const freeform = Boolean(options.freeform);
     const captureRect = options.captureRect || null;
     const plan = VIEWPORT.buildViewportCapturePlan({
@@ -1293,6 +1341,8 @@
       ctx: null,
       devicePixelRatio,
       freeform,
+      initialScreen,
+      currentScreen: initialScreen,
       lastOverlayActionAt: 0,
       nextIndex: 0,
       plan,
@@ -1319,9 +1369,11 @@
         left: 0,
         top: 0
       } : null,
-      visualViewportScale: window.visualViewport?.scale || 1
+      visualViewportScale: initialScreen.visualViewport?.scale || 1
     };
     showViewportZoomBlocker();
+    showStatus(screenSnapshotStatusText(initialScreen));
+    setTimeout(hideStatus, 1800);
     updateViewportCaptureOverlay();
   }
 
@@ -1341,6 +1393,9 @@
     if (STATE.capturing || STATE.viewportCapture) {
       throw new Error("Capture already in progress");
     }
+    const snapshot = captureScreenSnapshot();
+    showStatus(screenSnapshotStatusText(snapshot));
+    setTimeout(hideStatus, 1800);
     showViewportRectPicker();
   }
 
@@ -1349,6 +1404,7 @@
       throw new Error("Capture already in progress");
     }
 
+    const initialScreen = captureScreenSnapshot();
     STATE.viewportCapture = {
       auto: true,
       autoIdleMs: 700,
@@ -1356,9 +1412,11 @@
       busy: false,
       canvas: null,
       ctx: null,
-      devicePixelRatio: window.devicePixelRatio || 1,
+      devicePixelRatio: initialScreen.devicePixelRatio || 1,
       estimatedHeight: null,
       estimatedWidth: null,
+      initialScreen,
+      currentScreen: initialScreen,
       lastOverlayActionAt: 0,
       nextIndex: 0,
       plan: {
@@ -1370,9 +1428,11 @@
       screenshots: [],
       sourceHeight: null,
       sourceWidth: null,
-      visualViewportScale: window.visualViewport?.scale || 1
+      visualViewportScale: initialScreen.visualViewport?.scale || 1
     };
     showViewportZoomBlocker();
+    showStatus(screenSnapshotStatusText(initialScreen));
+    setTimeout(hideStatus, 1800);
     updateViewportCaptureOverlay();
     captureViewportStep().catch((error) => {
       showStatus(`Manual capture error: ${error.message}`);
@@ -1431,6 +1491,8 @@
         height: window.innerHeight,
         devicePixelRatio: session.devicePixelRatio
       },
+      initialScreen: session.initialScreen,
+      currentScreen: captureScreenSnapshot(),
       plan: session.plan,
       placements: placement.placements,
       bounds: placement.bounds,
@@ -1581,6 +1643,7 @@
     if (session.screenshots.length === 0) {
       throw new Error("No manual capture steps were recorded");
     }
+    assertViewportZoomUnchanged(session);
 
     if (session.autoTimer) {
       clearTimeout(session.autoTimer);
