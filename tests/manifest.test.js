@@ -14,6 +14,25 @@ test("manifest is Manifest V3 and wires the extension entry points", () => {
   assert.deepEqual(manifest.content_scripts[0].js, [
     "src/shared/capturePlan.js",
     "src/shared/geometry.js",
+    "src/shared/scrollTarget.js",
+    "src/shared/viewportPlan.js",
+    "src/shared/imageAlign.js",
+    "src/shared/viewportDiagnostics.js",
     "src/content.js"
   ]);
+});
+
+test("popup injects the same content-script dependency order as manifest", () => {
+  const manifestPath = path.join(__dirname, "..", "extension", "manifest.json");
+  const popupPath = path.join(__dirname, "..", "extension", "src", "popup.js");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const popupSource = fs.readFileSync(popupPath, "utf8");
+
+  const scriptOrder = manifest.content_scripts[0].js;
+  let previousIndex = -1;
+  for (const script of scriptOrder) {
+    const index = popupSource.indexOf(`"${script}"`);
+    assert.ok(index > previousIndex, `${script} should be injected in manifest order`);
+    previousIndex = index;
+  }
 });

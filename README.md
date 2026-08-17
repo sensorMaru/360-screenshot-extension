@@ -1,53 +1,67 @@
 # 360 Screenshot
 
-Chrome Extension MVP for two-axis screenshots of selected DOM scroll containers.
+Chrome 扩展，用于截图和拼接两类页面：
 
-## Load Locally
+- 原生 DOM 可滚动容器
+- canvas / 无限画布 / 云表格类页面的手动拼接
 
-1. Open `chrome://extensions`.
-2. Enable Developer mode.
-3. Click Load unpacked.
-4. Select the `extension` folder in this repository.
+当前对外入口已经收敛为：
 
-## Manual Fixture
+- `Start custom tile`
+- `Contact me`
 
-Open `fixtures/two-axis-scroll.html` in Chrome after loading the extension.
+## 在线获取
 
-1. Click the extension icon.
-2. Click Pick area.
-3. Click the fixture scroll box.
-4. Click Capture.
+1. 打开 GitHub 仓库页面。
+2. 点击 `Code` 下载 ZIP，或直接 `git clone`。
+3. 解压后保留 `extension/` 目录。
 
-The MVP supports DOM containers that scroll with native `scrollLeft` and
-`scrollTop`.
+## 安装到 Chrome
 
-## MVP Behavior
+1. 打开 `chrome://extensions`
+2. 打开右上角 `Developer mode`
+3. 点击 `Load unpacked`
+4. 选择仓库里的 `extension` 文件夹
 
-The extension captures the selected DOM container by changing `scrollLeft` and
-`scrollTop`, taking visible-tab screenshots, cropping the visible container
-region, and drawing each tile into a PNG by actual scroll position.
+如果要在本地 `file://` 页面测试，还需要在扩展详情页里允许 `file URLs`。
 
-The selected container should be visible inside the browser viewport while
-capturing. Canvas-based infinite whiteboards and maps are outside the first MVP.
+## 使用方法
 
-## Limitations
+1. 打开目标页面。
+2. 点击扩展图标。
+3. 点击 `Start custom tile`。
+4. 在页面上拖出第一块截图区域，这块区域会决定后续 tile 的尺寸。
+5. 把页面内容平移到红框里。
+6. 用方向键继续推进 tile，直到覆盖完目标区域。
+7. 按 `Space` 或 `Enter` 保存 PNG。
 
-- Chrome internal pages such as `chrome://extensions` cannot be captured.
-- The first MVP supports native DOM scrolling containers, not canvas pan/zoom
-  apps.
-- Very large captures stop before stitching when the output canvas exceeds
-  browser limits.
-- Virtualized grids may show repeated or missing content because the DOM changes
-  while scrolling.
+右下角浮层会显示当前覆盖情况和坐标信息。绿色表示已捕获，红色表示待捕获，蓝色表示当前 tile。
 
-## Troubleshooting
+## Contact me
 
-- If Capture says to pick an area first, click Pick area and choose the actual
-  scrollable pane, not a child cell.
-- If the output is cropped, resize the browser so the selected scrollbox is
-  fully visible before capturing.
-- If capture is slow, that is expected. Chrome rate-limits visible-tab capture,
-  so the extension waits between tiles.
-- If the local `file://` fixture does not respond to Pick area, enable the
-  extension's Allow access to file URLs permission so content scripts can run on
-  `fixtures/two-axis-scroll.html`.
+点击 `Contact me` 会直接打开邮件发送界面，收件人为：
+
+`sensroMaru@163.com`
+
+## 注意事项
+
+- 这个版本主要面向 canvas / 云表格类页面，尤其是需要手动平移画布的场景。
+- 浏览器缩放在截图过程中会被尽量拦截，但系统级或浏览器级的缩放仍可能影响结果。
+- 如果扩展更新后页面上的浮层行为异常，先在 `chrome://extensions` 里重新加载扩展，再刷新目标页面一次。
+- 如果按钮点击没有反应，优先使用键盘：`Space`、`Enter`、方向键和 `Esc`。
+- 自定义 tile 需要先拖出第一块区域，后续捕获会沿用这块区域的尺寸。
+- 如果最终 PNG 出现重复固定栏或错位，优先查看同名的 `*-diagnostics.json`。
+
+## 已知限制
+
+- Chrome 内部页面不能截图。
+- 纯 canvas 应用不能靠 DOM 自动滚动识别，只能走手动拼接工作流。
+- 超大图片会受浏览器 canvas 尺寸限制。
+
+## 本地开发
+
+```bash
+npm test
+```
+
+推荐在修改扩展后重新执行测试，再到 Chrome 里刷新 `chrome://extensions` 中的 unpacked 扩展。

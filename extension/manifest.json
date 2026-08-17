@@ -17,6 +17,10 @@
       "js": [
         "src/shared/capturePlan.js",
         "src/shared/geometry.js",
+        "src/shared/scrollTarget.js",
+        "src/shared/viewportPlan.js",
+        "src/shared/imageAlign.js",
+        "src/shared/viewportDiagnostics.js",
         "src/content.js"
       ],
       "run_at": "document_idle"

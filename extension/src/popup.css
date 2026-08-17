@@ -25,6 +25,17 @@ button {
   cursor: pointer;
 }
 
+#freeform-start {
+  border-color: #1576d6;
+  background: #1576d6;
+  color: #ffffff;
+}
+
+button.secondary {
+  background: #f8fafc;
+  color: #52606d;
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: default;
