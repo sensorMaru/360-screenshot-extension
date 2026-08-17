@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-更新日期：2026-08-14
+更新日期：2026-08-17
 
 ## 当前目标
 
@@ -51,6 +51,7 @@
   - 自定义尺寸模式支持左键和鼠标中键拖动画布时同步移动红绿框。
   - 截图前会隐藏红色边界，避免参考线进入最终 PNG。
   - 自定义尺寸模式保存拼接时，优先按每个 tile 的虚拟坐标落位，不再依赖图像重叠推断，避免所有 tile 被错误拼成第一张截图。
+  - 自定义尺寸模式在高 DPI/Retina 内置屏下会按 `devicePixelRatio` 把 CSS tile 坐标转换为设备像素落位，避免外接显示器正常、内置屏拼接错乱。
   - 截图会话期间拦截常见缩放快捷键、Ctrl/Cmd+滚轮缩放，并用透明 guard 覆盖常见右下角画板缩放按钮；每步捕获前校验 DPR/visualViewport scale 是否改变。
   - popup 会先 ping 当前页面 content script；若扩展重载导致旧 content script 失效，会清理旧浮层并重新注入新版脚本。若截图过程中 Chrome 已经 invalidated 当前扩展上下文，会提示刷新目标页面后重启 Manual canvas。
 - 增加 Auto pan 工作流：

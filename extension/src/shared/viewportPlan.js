@@ -251,6 +251,84 @@
     };
   }
 
+  function placeFreeformTiles(input = {}) {
+    const screenshots = (input.screenshots || []).filter((screenshot) => screenshot?.captured !== false);
+    if (screenshots.length === 0) {
+      throw new Error("No manual capture steps were recorded");
+    }
+
+    const ratio = Number(input.devicePixelRatio || 1);
+    const scale = Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+    const placements = [];
+    let minX = 0;
+    let minY = 0;
+    let maxX = 0;
+    let maxY = 0;
+
+    screenshots.forEach((screenshot, index) => {
+      const frame = screenshot.frameRect || {
+        left: 0,
+        top: 0,
+        width: screenshot.width,
+        height: screenshot.height
+      };
+      const x = Math.round(Number(frame.left || 0) * scale);
+      const y = Math.round(Number(frame.top || 0) * scale);
+      const width = positiveInteger(screenshot.width || Number(frame.width || 1) * scale);
+      const height = positiveInteger(screenshot.height || Number(frame.height || 1) * scale);
+      const previous = placements[index - 1];
+      const offset = index === 0 ? {
+        deltaX: 0,
+        deltaY: 0,
+        overlap: 0,
+        score: 0
+      } : {
+        deltaX: x - previous.x,
+        deltaY: y - previous.y,
+        overlap: 0,
+        score: 0
+      };
+
+      placements.push({
+        x,
+        y,
+        offset,
+        fixedTrim: null,
+        region: {
+          sourceX: 0,
+          sourceY: 0,
+          sourceWidth: width,
+          sourceHeight: height,
+          destOffsetX: 0,
+          destOffsetY: 0
+        },
+        regions: [{
+          sourceX: 0,
+          sourceY: 0,
+          sourceWidth: width,
+          sourceHeight: height,
+          destOffsetX: 0,
+          destOffsetY: 0
+        }]
+      });
+
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x + width);
+      maxY = Math.max(maxY, y + height);
+    });
+
+    return {
+      placements,
+      bounds: {
+        minX,
+        minY,
+        width: maxX - minX,
+        height: maxY - minY
+      }
+    };
+  }
+
   function inferCaptureDimensions(input) {
     const ratio = Number(input.devicePixelRatio || 1);
     const width = Math.round(positiveInteger(input.viewportWidth) * positiveInteger(input.columns) * ratio);
@@ -445,6 +523,7 @@
     keyboardCaptureMove,
     normalizeCaptureRect,
     offsetRect,
+    placeFreeformTiles,
     viewportPrimaryAction,
     viewportOverlayPositionStyle,
     viewportOverlayShouldHideForCapture,

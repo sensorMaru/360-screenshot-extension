@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const CONTENT_VERSION = "2026-08-14-freeform-stickers-v7";
+  const CONTENT_VERSION = "2026-08-17-high-dpi-freeform-placement";
   if (window.__screenshot360ContentLoaded === CONTENT_VERSION) return;
   window.__screenshot360ContentLoaded = CONTENT_VERSION;
 
@@ -1442,79 +1442,10 @@
   }
 
   function placeFreeformViewportScreenshots(session) {
-    const screenshots = freeformCapturedTiles(session);
-    if (screenshots.length === 0) {
-      throw new Error("No manual capture steps were recorded");
-    }
-
-    const placements = [];
-    let minX = 0;
-    let minY = 0;
-    let maxX = 0;
-    let maxY = 0;
-
-    screenshots.forEach((screenshot, index) => {
-      const frame = screenshot.frameRect || {
-        left: 0,
-        top: 0,
-        width: screenshot.width,
-        height: screenshot.height
-      };
-      const x = Math.round(frame.left || 0);
-      const y = Math.round(frame.top || 0);
-      const width = Math.round(screenshot.width || frame.width || 1);
-      const height = Math.round(screenshot.height || frame.height || 1);
-      const previous = placements[index - 1];
-      const offset = index === 0 ? {
-        deltaX: 0,
-        deltaY: 0,
-        overlap: 0,
-        score: 0
-      } : {
-        deltaX: x - previous.x,
-        deltaY: y - previous.y,
-        overlap: 0,
-        score: 0
-      };
-
-      placements.push({
-        x,
-        y,
-        offset,
-        fixedTrim: null,
-        region: {
-          sourceX: 0,
-          sourceY: 0,
-          sourceWidth: width,
-          sourceHeight: height,
-          destOffsetX: 0,
-          destOffsetY: 0
-        },
-        regions: [{
-          sourceX: 0,
-          sourceY: 0,
-          sourceWidth: width,
-          sourceHeight: height,
-          destOffsetX: 0,
-          destOffsetY: 0
-        }]
-      });
-
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x + width);
-      maxY = Math.max(maxY, y + height);
+    return VIEWPORT.placeFreeformTiles({
+      devicePixelRatio: session.devicePixelRatio,
+      screenshots: freeformCapturedTiles(session)
     });
-
-    return {
-      placements,
-      bounds: {
-        minX,
-        minY,
-        width: maxX - minX,
-        height: maxY - minY
-      }
-    };
   }
 
   function placeViewportScreenshots(session) {

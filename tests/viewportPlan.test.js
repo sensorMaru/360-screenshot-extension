@@ -9,6 +9,7 @@ const {
   canTrackFreeformPan,
   freeformMarkerStyle,
   freeformMiniMapModel,
+  placeFreeformTiles,
   freeformCaptureDirection,
   freeformAdvanceFrame,
   keyboardCaptureMove,
@@ -310,6 +311,37 @@ test("freeformMiniMapModel builds a local coverage matrix around captured tiles"
     state: "pending",
     index: 2,
     current: true
+  });
+});
+
+test("placeFreeformTiles scales CSS tile coordinates on high-DPI displays", () => {
+  const placement = placeFreeformTiles({
+    devicePixelRatio: 2,
+    screenshots: [
+      {
+        captured: true,
+        frameRect: { left: 10, top: 20, width: 100, height: 50 },
+        width: 200,
+        height: 100
+      },
+      {
+        captured: true,
+        frameRect: { left: 110, top: 20, width: 100, height: 50 },
+        width: 200,
+        height: 100
+      }
+    ]
+  });
+
+  assert.equal(placement.placements[0].x, 20);
+  assert.equal(placement.placements[0].y, 40);
+  assert.equal(placement.placements[1].x, 220);
+  assert.equal(placement.placements[1].offset.deltaX, 200);
+  assert.deepEqual(placement.bounds, {
+    minX: 0,
+    minY: 0,
+    width: 420,
+    height: 140
   });
 });
 
