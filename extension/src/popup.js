@@ -1,7 +1,7 @@
 const startButton = document.querySelector("#freeform-start");
 const contactButton = document.querySelector("#contact-me");
 const state = document.querySelector("#state");
-const CONTACT_EMAIL = "sensroMaru@163.com";
+const CONTACT_EMAIL = "sensorMaru@163.com";
 
 async function activeTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

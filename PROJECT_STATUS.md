@@ -16,7 +16,7 @@
 - 完成 Chrome Extension MVP：
   - popup 入口。
   - popup 已收敛为单一 `Start custom tile` 入口。
-  - popup 额外提供 `Contact me`，用于直接打开邮件发送界面。
+  - popup 额外提供 `Contact me`，用于直接打开邮件发送界面（`sensorMaru@163.com`）。
   - content script 页面注入。
   - background 使用 `chrome.tabs.captureVisibleTab` 截图并通过 downloads API 导出 PNG。
 - 完成 DOM 两轴截图：

@@ -38,7 +38,7 @@ Chrome 扩展，用于 canvas / 无限画布的截图自动拼接
 
 点击 `Contact me` 会直接打开邮件发送界面，收件人为：
 
-`sensroMaru@163.com`
+`sensorMaru@163.com`
 
 ## 注意事项
 
