@@ -6,11 +6,6 @@ Chrome 扩展，用于 canvas / 无限画布的截图自动拼接
 
 ![360 Screenshot demo](docs/media/360-screenshot-demo.gif)
 
-当前对外入口已经收敛为：
-
-- `Start custom tile`
-- `Contact me`
-
 ## 在线获取
 
 1. 打开 GitHub 仓库页面。
