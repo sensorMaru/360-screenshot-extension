@@ -2,6 +2,20 @@
 
 Chrome 扩展，用于 canvas / 无限画布的截图自动拼接
 
+## Demo / 使用演示
+
+<video src="docs/media/360-screenshot-demo.mp4" controls width="100%"></video>
+
+如果当前页面未直接显示播放器，请点击查看演示视频：
+
+[360 Screenshot demo video](docs/media/360-screenshot-demo.mp4)
+
+演示流程：
+
+1. 点击运行插件并完成自定义单位截图大小。
+2. 按方向键扩展截图覆盖范围。
+3. 导出并查看拼接后的图片。
+
 当前对外入口已经收敛为：
 
 - `Start custom tile`
