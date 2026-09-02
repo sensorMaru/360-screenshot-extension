@@ -2,19 +2,9 @@
 
 Chrome 扩展，用于 canvas / 无限画布的截图自动拼接
 
-## Demo / 使用演示
+## 使用演示
 
 ![360 Screenshot demo](docs/media/360-screenshot-demo.gif)
-
-高清 MP4 版本：
-
-[360 Screenshot demo video](docs/media/360-screenshot-demo.mp4)
-
-演示流程：
-
-1. 点击运行插件并完成自定义单位截图大小。
-2. 按方向键扩展截图覆盖范围。
-3. 导出并查看拼接后的图片。
 
 当前对外入口已经收敛为：
 
